@@ -4,9 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Мой персонаж - Kupidon</title>
-    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         * {
@@ -14,257 +12,552 @@
             padding: 0;
             box-sizing: border-box;
         }
-
+        
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            overflow: hidden;
             color: white;
         }
-
-        .container {
-            max-width: 500px;
-            margin: 0 auto;
+        
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+        
+        .ui-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
             padding: 20px;
+            background: linear-gradient(180deg, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0) 100%);
         }
-
-        .character-card {
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(10px);
-            border-radius: 20px;
-            padding: 30px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-            border: 1px solid rgba(255, 255, 255, 0.2);
+        
+        .character-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            pointer-events: all;
         }
-
-        .character-avatar {
-            width: 200px;
-            height: 200px;
-            margin: 0 auto 20px;
+        
+        .avatar-mini {
+            width: 50px;
+            height: 50px;
             border-radius: 50%;
             background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 80px;
-            box-shadow: 0 0 40px rgba(240, 147, 251, 0.6);
-            position: relative;
-        }
-
-        .level-badge {
-            position: absolute;
-            bottom: 10px;
-            right: 10px;
-            background: #FFD700;
-            color: #000;
-            width: 50px;
-            height: 50px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: bold;
-            font-size: 18px;
-            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.5);
-        }
-
-        .character-name {
-            text-align: center;
-            font-size: 32px;
-            font-weight: bold;
-            margin-bottom: 10px;
-            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
-        }
-
-        .stats-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
-            margin-top: 20px;
-        }
-
-        .stat-item {
-            background: rgba(255, 255, 255, 0.15);
-            padding: 15px;
-            border-radius: 12px;
-            text-align: center;
-        }
-
-        .stat-value {
             font-size: 24px;
+            box-shadow: 0 0 20px rgba(240, 147, 251, 0.5);
+        }
+        
+        .character-details {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .character-name {
+            font-size: 20px;
             font-weight: bold;
-            margin-bottom: 5px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.5);
         }
-
-        .stat-label {
-            font-size: 12px;
-            opacity: 0.8;
+        
+        .character-level {
+            font-size: 14px;
+            color: #FFD700;
+            font-weight: 600;
         }
-
-        .equipment-grid {
+        
+        .stats-mini {
+            display: flex;
+            gap: 15px;
+            pointer-events: all;
+        }
+        
+        .stat-badge {
+            background: rgba(0,0,0,0.6);
+            padding: 8px 15px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .bottom-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 20px;
+            background: linear-gradient(0deg, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0) 100%);
+        }
+        
+        .equipment-slots {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(6, 1fr);
             gap: 10px;
-            margin-top: 30px;
+            max-width: 600px;
+            margin: 0 auto;
+            pointer-events: all;
         }
-
+        
         .equipment-slot {
             aspect-ratio: 1;
-            background: rgba(0, 0, 0, 0.3);
+            background: rgba(0,0,0,0.6);
             border-radius: 12px;
-            border: 2px solid rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
-            font-size: 32px;
-            position: relative;
+            font-size: 28px;
             cursor: pointer;
             transition: all 0.3s;
+            position: relative;
         }
-
+        
         .equipment-slot:hover {
-            transform: scale(1.05);
-            border-color: rgba(255, 255, 255, 0.5);
+            transform: translateY(-5px);
+            border-color: rgba(255,255,255,0.5);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
         }
-
+        
         .equipment-slot.legendary {
             border-color: #FF8C00;
-            box-shadow: 0 0 20px rgba(255, 140, 0, 0.6);
-            animation: glow 2s infinite;
+            box-shadow: 0 0 30px rgba(255, 140, 0, 0.6);
+            animation: glow-legendary 2s infinite;
         }
-
+        
         .equipment-slot.epic {
             border-color: #9B30FF;
-            box-shadow: 0 0 15px rgba(155, 48, 255, 0.5);
+            box-shadow: 0 0 20px rgba(155, 48, 255, 0.5);
+            animation: glow-epic 2s infinite;
         }
-
+        
         .equipment-slot.rare {
             border-color: #1E90FF;
-            box-shadow: 0 0 10px rgba(30, 144, 255, 0.4);
+            box-shadow: 0 0 15px rgba(30, 144, 255, 0.4);
+            animation: glow-rare 2s infinite;
         }
-
-        @keyframes glow {
-            0%, 100% { box-shadow: 0 0 20px rgba(255, 140, 0, 0.6); }
-            50% { box-shadow: 0 0 30px rgba(255, 140, 0, 0.9); }
+        
+        @keyframes glow-legendary {
+            0%, 100% { 
+                box-shadow: 0 0 30px rgba(255, 140, 0, 0.6);
+                border-color: #FF8C00;
+            }
+            50% { 
+                box-shadow: 0 0 50px rgba(255, 140, 0, 1), 0 0 80px rgba(255, 140, 0, 0.5);
+                border-color: #FFA500;
+            }
         }
-
+        
+        @keyframes glow-epic {
+            0%, 100% { 
+                box-shadow: 0 0 20px rgba(155, 48, 255, 0.5);
+            }
+            50% { 
+                box-shadow: 0 0 40px rgba(155, 48, 255, 0.8), 0 0 60px rgba(155, 48, 255, 0.4);
+            }
+        }
+        
+        @keyframes glow-rare {
+            0%, 100% { 
+                box-shadow: 0 0 15px rgba(30, 144, 255, 0.4);
+            }
+            50% { 
+                box-shadow: 0 0 30px rgba(30, 144, 255, 0.7);
+            }
+        }
+        
         .slot-label {
-            position: absolute;
-            bottom: 5px;
             font-size: 10px;
             opacity: 0.7;
+            margin-top: 5px;
+        }
+        
+        .slot-rarity {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+        
+        .slot-rarity.legendary { background: #FF8C00; }
+        .slot-rarity.epic { background: #9B30FF; }
+        .slot-rarity.rare { background: #1E90FF; }
+        
+        .rotate-hint {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 14px;
+            opacity: 0;
+            animation: fade-in-out 3s ease-in-out infinite;
+            pointer-events: none;
+        }
+        
+        @keyframes fade-in-out {
+            0%, 100% { opacity: 0; }
+            50% { opacity: 0.8; }
         }
     </style>
 </head>
 <body>
-    <div id="root"></div>
+    <div id="canvas-container"></div>
+    
+    <div class="ui-overlay">
+        <div class="top-bar">
+            <div class="character-info">
+                <div class="avatar-mini">🧖🏼</div>
+                <div class="character-details">
+                    <div class="character-name" id="char-name">Загрузка...</div>
+                    <div class="character-level" id="char-level">⭐ Уровень 1</div>
+                </div>
+            </div>
+            <div class="stats-mini">
+                <div class="stat-badge">💘 <span id="stat-matches">0</span></div>
+                <div class="stat-badge">🔥 <span id="stat-streak">0</span></div>
+                <div class="stat-badge">🏹 <span id="stat-arrows">0</span></div>
+            </div>
+        </div>
+        
+        <div class="rotate-hint">
+            🖱️ Покрути персонажа
+        </div>
+        
+        <div class="bottom-bar">
+            <div class="equipment-slots">
+                <div class="equipment-slot legendary" data-slot="weapon">
+                    ⚔️
+                    <div class="slot-label">Оружие</div>
+                    <div class="slot-rarity legendary"></div>
+                </div>
+                <div class="equipment-slot epic" data-slot="helmet">
+                    👑
+                    <div class="slot-label">Шлем</div>
+                    <div class="slot-rarity epic"></div>
+                </div>
+                <div class="equipment-slot rare" data-slot="chest">
+                    🛡️
+                    <div class="slot-label">Броня</div>
+                    <div class="slot-rarity rare"></div>
+                </div>
+                <div class="equipment-slot" data-slot="gloves">
+                    🧤
+                    <div class="slot-label">Перчатки</div>
+                </div>
+                <div class="equipment-slot legendary" data-slot="accessory">
+                    💍
+                    <div class="slot-label">Кольцо</div>
+                    <div class="slot-rarity legendary"></div>
+                </div>
+                <div class="equipment-slot" data-slot="boots">
+                    👢
+                    <div class="slot-label">Сапоги</div>
+                </div>
+            </div>
+        </div>
+    </div>
 
-    <script type="text/babel">
-        const { useState, useEffect } = React;
-
-        function CharacterApp() {
-            const [character, setCharacter] = useState({
-                name: "Загрузка...",
-                level: 1,
-                emoji: "🧖🏼",
-                matches: 0,
-                streak: 0,
-                gifts: 0,
-                arrows: 0,
-                equipment: {
-                    weapon: null,
-                    helmet: null,
-                    chest: null,
-                    accessory: null
+    <script>
+        // Three.js сцена
+        let scene, camera, renderer, character;
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+        let rotationVelocity = { x: 0, y: 0 };
+        
+        function init() {
+            // Сцена
+            scene = new THREE.Scene();
+            scene.background = null;
+            
+            // Камера
+            camera = new THREE.PerspectiveCamera(
+                45,
+                window.innerWidth / window.innerHeight,
+                0.1,
+                1000
+            );
+            camera.position.set(0, 1.5, 5);
+            camera.lookAt(0, 1, 0);
+            
+            // Рендерер
+            renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+            
+            // Освещение
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(5, 10, 5);
+            directionalLight.castShadow = true;
+            scene.add(directionalLight);
+            
+            const backLight = new THREE.DirectionalLight(0x6666ff, 0.3);
+            backLight.position.set(-5, 5, -5);
+            scene.add(backLight);
+            
+            // Создаём персонажа
+            createCharacter();
+            
+            // Подсветка
+            createGlow();
+            
+            // Платформа
+            const platformGeometry = new THREE.CylinderGeometry(2, 2, 0.2, 32);
+            const platformMaterial = new THREE.MeshStandardMaterial({
+                color: 0x1a1a2e,
+                metalness: 0.8,
+                roughness: 0.2,
+                emissive: 0x0f3460,
+                emissiveIntensity: 0.3
+            });
+            const platform = new THREE.Mesh(platformGeometry, platformMaterial);
+            platform.position.y = -0.1;
+            platform.receiveShadow = true;
+            scene.add(platform);
+            
+            // Управление мышью/тачем
+            setupControls();
+            
+            // Загрузка данных
+            loadCharacterData();
+            
+            // Анимация
+            animate();
+        }
+        
+        function createCharacter() {
+            const group = new THREE.Group();
+            
+            // Тело (капсула)
+            const bodyGeometry = new THREE.CapsuleGeometry(0.4, 1, 16, 32);
+            const bodyMaterial = new THREE.MeshStandardMaterial({
+                color: 0xff6b6b,
+                metalness: 0.3,
+                roughness: 0.7
+            });
+            const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+            body.position.y = 1;
+            body.castShadow = true;
+            group.add(body);
+            
+            // Голова
+            const headGeometry = new THREE.SphereGeometry(0.3, 32, 32);
+            const headMaterial = new THREE.MeshStandardMaterial({
+                color: 0xffdbac,
+                metalness: 0.1,
+                roughness: 0.9
+            });
+            const head = new THREE.Mesh(headGeometry, headMaterial);
+            head.position.y = 1.8;
+            head.castShadow = true;
+            group.add(head);
+            
+            // Легендарный меч (с свечением)
+            const swordGroup = new THREE.Group();
+            
+            const bladeGeometry = new THREE.BoxGeometry(0.1, 1.2, 0.02);
+            const bladeMaterial = new THREE.MeshStandardMaterial({
+                color: 0xc0c0c0,
+                metalness: 1,
+                roughness: 0.2,
+                emissive: 0xff8c00,
+                emissiveIntensity: 0.5
+            });
+            const blade = new THREE.Mesh(bladeGeometry, bladeMaterial);
+            swordGroup.add(blade);
+            
+            const handleGeometry = new THREE.CylinderGeometry(0.05, 0.05, 0.3, 8);
+            const handleMaterial = new THREE.MeshStandardMaterial({
+                color: 0x8b4513,
+                metalness: 0.5,
+                roughness: 0.7
+            });
+            const handle = new THREE.Mesh(handleGeometry, handleMaterial);
+            handle.position.y = -0.65;
+            swordGroup.add(handle);
+            
+            // Свечение меча
+            const swordLight = new THREE.PointLight(0xff8c00, 1, 3);
+            swordLight.position.y = 0.3;
+            swordGroup.add(swordLight);
+            
+            swordGroup.position.set(0.6, 1.2, 0);
+            swordGroup.rotation.z = Math.PI / 4;
+            group.add(swordGroup);
+            
+            // Эпическая корона (фиолетовое свечение)
+            const crownGeometry = new THREE.ConeGeometry(0.35, 0.3, 8);
+            const crownMaterial = new THREE.MeshStandardMaterial({
+                color: 0xffd700,
+                metalness: 1,
+                roughness: 0.1,
+                emissive: 0x9b30ff,
+                emissiveIntensity: 0.4
+            });
+            const crown = new THREE.Mesh(crownGeometry, crownMaterial);
+            crown.position.y = 2.15;
+            crown.castShadow = true;
+            
+            const crownLight = new THREE.PointLight(0x9b30ff, 0.8, 2);
+            crownLight.position.y = 2.15;
+            group.add(crownLight);
+            group.add(crown);
+            
+            // Редкий щит (синее свечение)
+            const shieldGeometry = new THREE.CylinderGeometry(0.4, 0.4, 0.1, 8);
+            const shieldMaterial = new THREE.MeshStandardMaterial({
+                color: 0x4169e1,
+                metalness: 0.9,
+                roughness: 0.3,
+                emissive: 0x1e90ff,
+                emissiveIntensity: 0.3
+            });
+            const shield = new THREE.Mesh(shieldGeometry, shieldMaterial);
+            shield.position.set(-0.6, 1.2, 0);
+            shield.rotation.z = Math.PI / 2;
+            shield.castShadow = true;
+            
+            const shieldLight = new THREE.PointLight(0x1e90ff, 0.6, 2);
+            shieldLight.position.copy(shield.position);
+            group.add(shieldLight);
+            group.add(shield);
+            
+            character = group;
+            scene.add(character);
+        }
+        
+        function createGlow() {
+            // Общее свечение вокруг персонажа
+            const glowLight = new THREE.PointLight(0xffffff, 0.5, 10);
+            glowLight.position.set(0, 1.5, 0);
+            scene.add(glowLight);
+        }
+        
+        function setupControls() {
+            const canvas = renderer.domElement;
+            
+            canvas.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            });
+            
+            canvas.addEventListener('mousemove', (e) => {
+                if (isDragging && character) {
+                    const deltaX = e.clientX - previousMousePosition.x;
+                    const deltaY = e.clientY - previousMousePosition.y;
+                    
+                    rotationVelocity.y = deltaX * 0.01;
+                    rotationVelocity.x = deltaY * 0.01;
+                    
+                    character.rotation.y += rotationVelocity.y;
+                    
+                    previousMousePosition = { x: e.clientX, y: e.clientY };
                 }
             });
-
-            useEffect(() => {
-                // Получаем данные от Telegram
-                const tg = window.Telegram.WebApp;
-                tg.ready();
-
-                // Здесь будет запрос к твоему боту
-                // Пока загрузим тестовые данные
-                loadCharacterData();
-            }, []);
-
-            const loadCharacterData = () => {
-                // Временные данные для теста
-                setCharacter({
-                    name: "Ekzotik",
-                    level: 15,
-                    emoji: "🧖🏼",
-                    matches: 12,
-                    streak: 10,
-                    gifts: 5,
-                    arrows: 1500,
-                    equipment: {
-                        weapon: { emoji: "⚔️", rarity: "legendary", name: "Стрела Купидона" },
-                        helmet: { emoji: "👑", rarity: "epic", name: "Корона Сердцееда" },
-                        chest: { emoji: "🛡️", rarity: "rare", name: "Броня Любви" },
-                        accessory: { emoji: "💍", rarity: "legendary", name: "Кольцо Судьбы" }
-                    }
-                });
-            };
-
-            return (
-                <div className="container">
-                    <div className="character-card">
-                        <div className="character-avatar">
-                            {character.emoji}
-                            <div className="level-badge">
-                                {character.level}
-                            </div>
-                        </div>
-
-                        <div className="character-name">
-                            {character.name}
-                        </div>
-
-                        <div className="stats-grid">
-                            <div className="stat-item">
-                                <div className="stat-value">💘 {character.matches}</div>
-                                <div className="stat-label">Матчей</div>
-                            </div>
-                            <div className="stat-item">
-                                <div className="stat-value">🔥 {character.streak}</div>
-                                <div className="stat-label">Стрик</div>
-                            </div>
-                            <div className="stat-item">
-                                <div className="stat-value">🎁 {character.gifts}</div>
-                                <div className="stat-label">Подарков</div>
-                            </div>
-                            <div className="stat-item">
-                                <div className="stat-value">🏹 {character.arrows}</div>
-                                <div className="stat-label">Стрел</div>
-                            </div>
-                        </div>
-
-                        <div className="equipment-grid">
-                            <div className={`equipment-slot ${character.equipment.weapon?.rarity || ''}`}>
-                                {character.equipment.weapon?.emoji || '⚔️'}
-                                <div className="slot-label">Оружие</div>
-                            </div>
-                            <div className={`equipment-slot ${character.equipment.helmet?.rarity || ''}`}>
-                                {character.equipment.helmet?.emoji || '👑'}
-                                <div className="slot-label">Шлем</div>
-                            </div>
-                            <div className={`equipment-slot ${character.equipment.chest?.rarity || ''}`}>
-                                {character.equipment.chest?.emoji || '🛡️'}
-                                <div className="slot-label">Броня</div>
-                            </div>
-                            <div className={`equipment-slot ${character.equipment.accessory?.rarity || ''}`}>
-                                {character.equipment.accessory?.emoji || '💍'}
-                                <div className="slot-label">Аксессуар</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            );
+            
+            canvas.addEventListener('mouseup', () => {
+                isDragging = false;
+            });
+            
+            // Touch события
+            canvas.addEventListener('touchstart', (e) => {
+                isDragging = true;
+                previousMousePosition = { 
+                    x: e.touches[0].clientX, 
+                    y: e.touches[0].clientY 
+                };
+            });
+            
+            canvas.addEventListener('touchmove', (e) => {
+                if (isDragging && character) {
+                    const deltaX = e.touches[0].clientX - previousMousePosition.x;
+                    
+                    rotationVelocity.y = deltaX * 0.01;
+                    character.rotation.y += rotationVelocity.y;
+                    
+                    previousMousePosition = { 
+                        x: e.touches[0].clientX, 
+                        y: e.touches[0].clientY 
+                    };
+                }
+            });
+            
+            canvas.addEventListener('touchend', () => {
+                isDragging = false;
+            });
+            
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
         }
-
-        ReactDOM.render(<CharacterApp />, document.getElementById('root'));
+        
+        function loadCharacterData() {
+            // Временные тестовые данные
+            const data = {
+                name: "Ekzotik",
+                level: 15,
+                matches: 12,
+                streak: 10,
+                arrows: 1500
+            };
+            
+            document.getElementById('char-name').textContent = data.name;
+            document.getElementById('char-level').textContent = `⭐ Уровень ${data.level}`;
+            document.getElementById('stat-matches').textContent = data.matches;
+            document.getElementById('stat-streak').textContent = data.streak;
+            document.getElementById('stat-arrows').textContent = data.arrows;
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // Плавное затухание вращения
+            if (!isDragging && character) {
+                rotationVelocity.y *= 0.95;
+                character.rotation.y += rotationVelocity.y;
+                
+                // Небольшое покачивание
+                character.position.y = Math.sin(Date.now() * 0.001) * 0.02;
+            }
+            
+            renderer.render(scene, camera);
+        }
+        
+        // Запуск
+        window.addEventListener('load', init);
+        
+        // Telegram WebApp
+        const tg = window.Telegram?.WebApp;
+        if (tg) {
+            tg.ready();
+            tg.expand();
+        }
     </script>
 </body>
 </html>

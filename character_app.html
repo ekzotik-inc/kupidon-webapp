@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мой персонаж - Kupidon</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: white;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .character-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .character-avatar {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 80px;
+            box-shadow: 0 0 40px rgba(240, 147, 251, 0.6);
+            position: relative;
+        }
+
+        .level-badge {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background: #FFD700;
+            color: #000;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 18px;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.5);
+        }
+
+        .character-name {
+            text-align: center;
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-item {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        .equipment-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 30px;
+        }
+
+        .equipment-slot {
+            aspect-ratio: 1;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .equipment-slot:hover {
+            transform: scale(1.05);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .equipment-slot.legendary {
+            border-color: #FF8C00;
+            box-shadow: 0 0 20px rgba(255, 140, 0, 0.6);
+            animation: glow 2s infinite;
+        }
+
+        .equipment-slot.epic {
+            border-color: #9B30FF;
+            box-shadow: 0 0 15px rgba(155, 48, 255, 0.5);
+        }
+
+        .equipment-slot.rare {
+            border-color: #1E90FF;
+            box-shadow: 0 0 10px rgba(30, 144, 255, 0.4);
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(255, 140, 0, 0.6); }
+            50% { box-shadow: 0 0 30px rgba(255, 140, 0, 0.9); }
+        }
+
+        .slot-label {
+            position: absolute;
+            bottom: 5px;
+            font-size: 10px;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        function CharacterApp() {
+            const [character, setCharacter] = useState({
+                name: "Загрузка...",
+                level: 1,
+                emoji: "🧖🏼",
+                matches: 0,
+                streak: 0,
+                gifts: 0,
+                arrows: 0,
+                equipment: {
+                    weapon: null,
+                    helmet: null,
+                    chest: null,
+                    accessory: null
+                }
+            });
+
+            useEffect(() => {
+                // Получаем данные от Telegram
+                const tg = window.Telegram.WebApp;
+                tg.ready();
+
+                // Здесь будет запрос к твоему боту
+                // Пока загрузим тестовые данные
+                loadCharacterData();
+            }, []);
+
+            const loadCharacterData = () => {
+                // Временные данные для теста
+                setCharacter({
+                    name: "Ekzotik",
+                    level: 15,
+                    emoji: "🧖🏼",
+                    matches: 12,
+                    streak: 10,
+                    gifts: 5,
+                    arrows: 1500,
+                    equipment: {
+                        weapon: { emoji: "⚔️", rarity: "legendary", name: "Стрела Купидона" },
+                        helmet: { emoji: "👑", rarity: "epic", name: "Корона Сердцееда" },
+                        chest: { emoji: "🛡️", rarity: "rare", name: "Броня Любви" },
+                        accessory: { emoji: "💍", rarity: "legendary", name: "Кольцо Судьбы" }
+                    }
+                });
+            };
+
+            return (
+                <div className="container">
+                    <div className="character-card">
+                        <div className="character-avatar">
+                            {character.emoji}
+                            <div className="level-badge">
+                                {character.level}
+                            </div>
+                        </div>
+
+                        <div className="character-name">
+                            {character.name}
+                        </div>
+
+                        <div className="stats-grid">
+                            <div className="stat-item">
+                                <div className="stat-value">💘 {character.matches}</div>
+                                <div className="stat-label">Матчей</div>
+                            </div>
+                            <div className="stat-item">
+                                <div className="stat-value">🔥 {character.streak}</div>
+                                <div className="stat-label">Стрик</div>
+                            </div>
+                            <div className="stat-item">
+                                <div className="stat-value">🎁 {character.gifts}</div>
+                                <div className="stat-label">Подарков</div>
+                            </div>
+                            <div className="stat-item">
+                                <div className="stat-value">🏹 {character.arrows}</div>
+                                <div className="stat-label">Стрел</div>
+                            </div>
+                        </div>
+
+                        <div className="equipment-grid">
+                            <div className={`equipment-slot ${character.equipment.weapon?.rarity || ''}`}>
+                                {character.equipment.weapon?.emoji || '⚔️'}
+                                <div className="slot-label">Оружие</div>
+                            </div>
+                            <div className={`equipment-slot ${character.equipment.helmet?.rarity || ''}`}>
+                                {character.equipment.helmet?.emoji || '👑'}
+                                <div className="slot-label">Шлем</div>
+                            </div>
+                            <div className={`equipment-slot ${character.equipment.chest?.rarity || ''}`}>
+                                {character.equipment.chest?.emoji || '🛡️'}
+                                <div className="slot-label">Броня</div>
+                            </div>
+                            <div className={`equipment-slot ${character.equipment.accessory?.rarity || ''}`}>
+                                {character.equipment.accessory?.emoji || '💍'}
+                                <div className="slot-label">Аксессуар</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<CharacterApp />, document.getElementById('root'));
+    </script>
+</body>
+</html>
